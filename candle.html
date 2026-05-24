@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FocusCandle</title>
+    <style>
+        :root {
+            --bg: #0a0a12;
+            --text: #e0d8c8;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            user-select: none;
+            overflow: hidden;
+        }
+
+        /* Уютный фон с пылинками */
+        .bg-ambient {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            background:
+                radial-gradient(ellipse at 50% 60%, rgba(30, 20, 10, 0.95) 0%, rgba(10, 8, 4, 1) 100%);
+        }
+
+        .dust-particle {
+            position: absolute;
+            background: #ffe0b0;
+            border-radius: 50%;
+            pointer-events: none;
+            animation: dustFloat linear infinite;
+            opacity: 0;
+        }
+
+        @keyframes dustFloat {
+            0% {
+                transform: translateY(0) translateX(0) scale(0);
+                opacity: 0;
+            }
+            10% {
+                opacity: 0.8;
+            }
+            30% {
+                opacity: 0.4;
+            }
+            60% {
+                opacity: 0.1;
+            }
+            100% {
+                transform: translateY(-120px) translateX(var(--drift)) scale(1.5);
+                opacity: 0;
+            }
+        }
+
+        .container {
+            max-width: 400px;
+            padding: 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .title {
+            font-size: 1.6rem;
+            font-weight: 600;
+            letter-spacing: -0.3px;
+            margin-bottom: 5px;
+            color: #ddd;
+        }
+
+        /* Область свечи */
+        .candle-area {
+            position: relative;
+            height: 340px;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            margin-bottom: 15px;
+        }
+
+        /* Подсвечник */
+        .holder {
+            position: absolute;
+            bottom: 0;
+            width: 100px;
+            height: 18px;
+            background: linear-gradient(180deg, #3a3a3a 0%, #1a1a1a 100%);
+            border-radius: 6px 6px 20px 20px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+            z-index: 2;
+        }
+        .holder::after {
+            content: '';
+            position: absolute;
+            top: -4px;
+            left: 10px;
+            right: 10px;
+            height: 6px;
+            background: #444;
+            border-radius: 3px;
+        }
+
+        /* Свеча */
+        .candle-wrapper {
+            position: absolute;
+            bottom: 14px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            z-index: 1;
+        }
+        .wax-body {
+            width: 56px;
+            background: linear-gradient(180deg,
+                    #faf3e8 0%, #f5e6d3 15%, #eedcc8 40%, #e8d5c0 65%, #d4c4a8 100%);
+            border-radius: 10px 10px 2px 2px;
+            transition: height 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            box-shadow:
+                inset 0 3px 10px rgba(255, 255, 255, 0.3),
+                inset 0 -5px 15px rgba(0, 0, 0, 0.1),
+                0 2px 8px rgba(0, 0, 0, 0.3);
+        }
+        .wax-body::before {
+            content: '';
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            width: 10px;
+            height: 30%;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 5px;
+            filter: blur(3px);
+        }
+        .wax-pool {
+            width: 56px;
+            height: 14px;
+            background: radial-gradient(ellipse at 50% 40%, #fff8f0 0%, #f5e6d3 40%, #d4c4a8 100%);
+            border-radius: 50%;
+            position: absolute;
+            top: -6px;
+            left: 0;
+            box-shadow: 0 0 15px rgba(255, 180, 80, 0.5);
+            z-index: 3;
+            transition: box-shadow 0.3s;
+        }
+        .wax-pool.glowing {
+            box-shadow:
+                0 0 20px rgba(255, 180, 80, 0.7),
+                0 0 40px rgba(255, 140, 40, 0.3);
+        }
+
+        /* Фитиль */
+        .wick {
+            position: absolute;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 3px;
+            height: 12px;
+            background: linear-gradient(180deg, #333 0%, #111 100%);
+            border-radius: 1px;
+            z-index: 4;
+            transition: height 0.8s;
+        }
+        .wick-tip {
+            position: absolute;
+            top: -2px;
+            left: -1px;
+            width: 5px;
+            height: 3px;
+            background: #ff4400;
+            border-radius: 50%;
+            opacity: 0.9;
+            animation: wickGlow 0.3s ease-in-out infinite alternate;
+        }
+        @keyframes wickGlow {
+            0% {
+                opacity: 0.7;
+                box-shadow: 0 0 3px #ff4400;
+            }
+            100% {
+                opacity: 1;
+                box-shadow: 0 0 8px #ff6600, 0 0 14px #ff4400;
+            }
+        }
+
+        /* Пламя */
+        .flame-container {
+            position: absolute;
+            top: -55px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 40px;
+            height: 55px;
+            z-index: 5;
+            filter: blur(0.5px);
+        }
+        .flame-core {
+            position: absolute;
+            bottom: 5px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 14px;
+            height: 20px;
+            background: radial-gradient(ellipse at 50% 70%, #ffffff 0%, #ffe8c0 40%, #ffbb33 100%);
+            border-radius: 50% 50% 30% 30%;
+            animation: flameDance 0.25s ease-in-out infinite alternate;
+            z-index: 3;
+        }
+        .flame-mid {
+            position: absolute;
+            bottom: 2px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 22px;
+            height: 35px;
+            background: radial-gradient(ellipse at 50% 65%, #ffcc44 0%, #ff8800 50%, transparent 100%);
+            border-radius: 50% 50% 25% 25%;
+            animation: flameDance 0.35s ease-in-out 0.05s infinite alternate;
+            z-index: 2;
+            filter: blur(1px);
+        }
+        .flame-outer {
+            position: absolute;
+            bottom: -2px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 32px;
+            height: 50px;
+            background: radial-gradient(ellipse at 50% 60%, #ff9900 0%, #ff5500 40%, transparent 75%);
+            border-radius: 50% 50% 20% 20%;
+            animation: flameDance 0.45s ease-in-out 0.1s infinite alternate;
+            z-index: 1;
+            filter: blur(2px);
+        }
+        .flame-aura {
+            position: absolute;
+            bottom: -8px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 50px;
+            height: 65px;
+            background: radial-gradient(ellipse at 50% 55%, rgba(255, 120, 20, 0.3) 0%, rgba(255, 60, 10, 0.05) 50%, transparent 80%);
+            border-radius: 50% 50% 15% 15%;
+            animation: flameDance 0.55s ease-in-out 0.15s infinite alternate;
+            z-index: 0;
+            filter: blur(6px);
+        }
+
+        @keyframes flameDance {
+            0% {
+                transform: translateX(-50%) scaleX(0.9) scaleY(1) rotate(-1deg);
+            }
+            25% {
+                transform: translateX(-50%) scaleX(1.1) scaleY(0.95) rotate(1.5deg);
+            }
+            50% {
+                transform: translateX(-50%) scaleX(0.85) scaleY(1.05) rotate(-2deg);
+            }
+            75% {
+                transform: translateX(-50%) scaleX(1.05) scaleY(0.9) rotate(0.5deg);
+            }
+            100% {
+                transform: translateX(-50%) scaleX(1) scaleY(1) rotate(1deg);
+            }
+        }
+
+        /* Искры */
+        .spark {
+            position: absolute;
+            width: 2px;
+            height: 2px;
+            background: #ffcc00;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 6;
+            animation: sparkFly 1s ease-out forwards;
+        }
+        @keyframes sparkFly {
+            0% {
+                opacity: 1;
+                transform: translate(0, 0) scale(1);
+            }
+            50% {
+                opacity: 0.8;
+            }
+            100% {
+                opacity: 0;
+                transform: translate(var(--dx), var(--dy)) scale(0);
+            }
+        }
+
+        /* Дым */
+        .smoke {
+            position: absolute;
+            top: -30px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 8px;
+            height: 8px;
+            background: rgba(180, 170, 160, 0.6);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 7;
+            animation: smokeRise 1.5s ease-out forwards;
+        }
+        @keyframes smokeRise {
+            0% {
+                opacity: 0.6;
+                transform: translateX(-50%) translateY(0) scale(1);
+            }
+            100% {
+                opacity: 0;
+                transform: translateX(-50%) translateY(-60px) scale(3);
+            }
+        }
+
+        /* Капли воска */
+        .drip {
+            position: absolute;
+            width: 8px;
+            background: linear-gradient(180deg, #f5e6d3, #d4c4a8);
+            border-radius: 0 0 4px 4px;
+            transition: height 0.8s;
+            z-index: 1;
+        }
+        .drip::after {
+            content: '';
+            position: absolute;
+            bottom: -4px;
+            left: -1px;
+            width: 10px;
+            height: 8px;
+            background: #d4c4a8;
+            border-radius: 50%;
+        }
+
+        /* Таймер */
+        .timer-display {
+            font-size: 3.2rem;
+            font-weight: 700;
+            letter-spacing: 3px;
+            margin: 5px 0;
+            font-family: 'SF Mono', 'Consolas', 'Monaco', monospace;
+            color: #e0d8c8;
+            text-shadow: 0 0 30px rgba(255, 140, 30, 0.3);
+        }
+        .status {
+            font-size: 0.85rem;
+            color: #999;
+            letter-spacing: 1.5px;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+        }
+
+        .durations {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            margin-bottom: 14px;
+        }
+        .dur-btn {
+            padding: 9px 18px;
+            border-radius: 22px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            background: rgba(255, 255, 255, 0.04);
+            color: #999;
+            cursor: pointer;
+            font-size: 0.82rem;
+            transition: all 0.3s;
+            font-family: inherit;
+            letter-spacing: 0.3px;
+        }
+        .dur-btn.active {
+            background: rgba(255, 150, 30, 0.2);
+            border-color: rgba(255, 150, 30, 0.5);
+            color: #ffaa44;
+            box-shadow: 0 0 14px rgba(255, 130, 30, 0.15);
+        }
+        .dur-btn:hover {
+            color: #ddd;
+            border-color: rgba(255, 255, 255, 0.25);
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+        .btn {
+            padding: 12px 26px;
+            border-radius: 28px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            background: rgba(255, 255, 255, 0.05);
+            color: #ccc;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.3s;
+            font-family: inherit;
+            letter-spacing: 0.3px;
+            backdrop-filter: blur(5px);
+        }
+        .btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.25);
+        }
+        .btn-start {
+            background: linear-gradient(135deg, rgba(255, 150, 30, 0.3), rgba(255, 100, 20, 0.2));
+            border-color: rgba(255, 150, 30, 0.4);
+            font-weight: 600;
+            color: #ffcc88;
+            box-shadow: 0 0 20px rgba(255, 130, 30, 0.1);
+        }
+        .btn-start:hover {
+            box-shadow: 0 0 30px rgba(255, 130, 30, 0.25);
+            color: #ffe0b0;
+        }
+
+        @media (max-width: 480px) {
+            .candle-area {
+                height: 280px;
+            }
+            .wax-body {
+                width: 46px;
+            }
+            .wax-pool {
+                width: 46px;
+                height: 12px;
+                top: -5px;
+            }
+            .timer-display {
+                font-size: 2.6rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="bg-ambient" id="bgAmbient"></div>
+
+    <div class="container">
+        <div class="title">🕯️ FocusCandle</div>
+
+        <!-- Свеча -->
+        <div class="candle-area" id="candleArea">
+            <div class="holder"></div>
+            <div class="candle-wrapper" id="candleWrapper">
+                <div class="flame-container" id="flameContainer">
+                    <div class="flame-aura" id="flameAura"></div>
+                    <div class="flame-outer" id="flameOuter"></div>
+                    <div class="flame-mid" id="flameMid"></div>
+                    <div class="flame-core" id="flameCore"></div>
+                </div>
+                <div class="wick" id="wick">
+                    <div class="wick-tip" id="wickTip"></div>
+                </div>
+                <div class="wax-pool" id="waxPool"></div>
+                <div class="wax-body" id="waxBody"></div>
+            </div>
+        </div>
+
+        <div class="timer-display" id="timer">25:00</div>
+        <div class="status" id="status">Готов к работе</div>
+
+        <div class="durations" id="durations">
+            <button class="dur-btn active" data-min="25">25 мин</button>
+            <button class="dur-btn" data-min="50">50 мин</button>
+            <button class="dur-btn" data-min="90">90 мин</button>
+            <button class="dur-btn" data-min="1">1 мин</button>
+        </div>
+
+        <div class="controls">
+            <button class="btn btn-start" id="startBtn" onclick="toggleTimer()">▶ Зажечь</button>
+            <button class="btn" onclick="resetTimer()">↺ Новая</button>
+        </div>
+    </div>
+
+    <script>
+        // ==================== СОСТОЯНИЕ ====================
+        let totalSeconds = 25 * 60;
+        let remainingSeconds = totalSeconds;
+        let timerInterval = null;
+        let isRunning = false;
+        let sparkInterval = null;
+        let smokeInterval = null;
+
+        // ==================== ЭЛЕМЕНТЫ ====================
+        const waxBody = document.getElementById('waxBody');
+        const waxPool = document.getElementById('waxPool');
+        const wick = document.getElementById('wick');
+        const wickTip = document.getElementById('wickTip');
+        const flameContainer = document.getElementById('flameContainer');
+        const flameCore = document.getElementById('flameCore');
+        const flameMid = document.getElementById('flameMid');
+        const flameOuter = document.getElementById('flameOuter');
+        const flameAura = document.getElementById('flameAura');
+        const timerEl = document.getElementById('timer');
+        const statusEl = document.getElementById('status');
+        const startBtn = document.getElementById('startBtn');
+        const candleArea = document.getElementById('candleArea');
+        const bgAmbient = document.getElementById('bgAmbient');
+
+        const MAX_WAX = 180;
+        const MIN_WAX = 25;
+
+        // ==================== ПЫЛИНКИ НА ФОНЕ ====================
+        function createDustParticles() {
+            for (let i = 0; i < 35; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'dust-particle';
+                const size = Math.random() * 3 + 1;
+                particle.style.width = size + 'px';
+                particle.style.height = size + 'px';
+                particle.style.left = (35 + Math.random() * 30) + '%';
+                particle.style.bottom = (5 + Math.random() * 40) + '%';
+                particle.style.setProperty('--drift', (Math.random() * 40 - 20) + 'px');
+                particle.style.animationDuration = (4 + Math.random() * 8) + 's';
+                particle.style.animationDelay = Math.random() * 8 + 's';
+                bgAmbient.appendChild(particle);
+            }
+        }
+        createDustParticles();
+
+        // ==================== ВЫБОР ДЛИТЕЛЬНОСТИ ====================
+        document.getElementById('durations').addEventListener('click', (e) => {
+            if (e.target.classList.contains('dur-btn') && !isRunning) {
+                document.querySelectorAll('.dur-btn').forEach(b => b.classList.remove('active'));
+                e.target.classList.add('active');
+                const mins = parseInt(e.target.dataset.min);
+                totalSeconds = mins * 60;
+                remainingSeconds = totalSeconds;
+                updateDisplay();
+                updateWax();
+            }
+        });
+
+        // ==================== ОТОБРАЖЕНИЕ ====================
+        function updateDisplay() {
+            const m = Math.floor(remainingSeconds / 60);
+            const s = remainingSeconds % 60;
+            timerEl.textContent = String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+        }
+
+        function updateWax() {
+            const progress = remainingSeconds / totalSeconds;
+            const height = MIN_WAX + (MAX_WAX - MIN_WAX) * progress;
+            waxBody.style.height = height + 'px';
+
+            const wickHeight = 6 + (progress * 6);
+            wick.style.height = wickHeight + 'px';
+            wick.style.top = -(wickHeight + 2) + 'px';
+
+            if (progress < 0.3) {
+                waxPool.classList.add('glowing');
+            } else {
+                waxPool.classList.remove('glowing');
+            }
+        }
+
+        // ==================== ЭФФЕКТЫ ====================
+        function startSparks() {
+            sparkInterval = setInterval(() => {
+                if (Math.random() > 0.6) createSpark();
+            }, 400);
+        }
+
+        function stopSparks() {
+            clearInterval(sparkInterval);
+            sparkInterval = null;
+        }
+
+        function createSpark() {
+            const spark = document.createElement('div');
+            spark.className = 'spark';
+            const angle = Math.random() * Math.PI * 2;
+            const distance = 20 + Math.random() * 40;
+            spark.style.setProperty('--dx', Math.cos(angle) * distance + 'px');
+            spark.style.setProperty('--dy', -(Math.sin(angle) * distance + 30) + 'px');
+            spark.style.left = '50%';
+            spark.style.top = '-40px';
+            spark.style.animationDuration = (0.6 + Math.random() * 0.8) + 's';
+            candleArea.appendChild(spark);
+            setTimeout(() => spark.remove(), 1500);
+        }
+
+        function createSmoke() {
+            const smoke = document.createElement('div');
+            smoke.className = 'smoke';
+            smoke.style.left = '50%';
+            smoke.style.top = '-25px';
+            smoke.style.animationDuration = (1 + Math.random() * 1) + 's';
+            candleArea.appendChild(smoke);
+            setTimeout(() => smoke.remove(), 2000);
+        }
+
+        function startSmoke() {
+            smokeInterval = setInterval(() => createSmoke(), 500);
+            setTimeout(() => {
+                clearInterval(smokeInterval);
+                smokeInterval = null;
+            }, 3000);
+        }
+
+        // ==================== УПРАВЛЕНИЕ ====================
+        function showFlame() {
+            flameContainer.style.display = 'block';
+            flameCore.style.display = 'block';
+            flameMid.style.display = 'block';
+            flameOuter.style.display = 'block';
+            flameAura.style.display = 'block';
+            wickTip.style.display = 'block';
+            waxPool.classList.add('glowing');
+        }
+
+        function hideFlame() {
+            flameContainer.style.display = 'none';
+            flameCore.style.display = 'none';
+            flameMid.style.display = 'none';
+            flameOuter.style.display = 'none';
+            flameAura.style.display = 'none';
+            wickTip.style.display = 'none';
+            waxPool.classList.remove('glowing');
+        }
+
+        function toggleTimer() {
+            if (isRunning) {
+                clearInterval(timerInterval);
+                stopSparks();
+                isRunning = false;
+                startBtn.textContent = '▶ Зажечь';
+                statusEl.textContent = 'Пауза';
+                hideFlame();
+                startSmoke();
+            } else {
+                if (remainingSeconds <= 0) {
+                    remainingSeconds = totalSeconds;
+                    updateWax();
+                }
+                isRunning = true;
+                startBtn.textContent = '⏸ Погасить';
+                statusEl.textContent = 'Горит... работаем';
+                showFlame();
+                startSparks();
+
+                timerInterval = setInterval(() => {
+                    remainingSeconds--;
+                    updateDisplay();
+                    updateWax();
+
+                    if (remainingSeconds <= 0) {
+                        clearInterval(timerInterval);
+                        stopSparks();
+                        isRunning = false;
+                        startBtn.textContent = '▶ Зажечь';
+                        statusEl.textContent = '✅ Время вышло!';
+                        hideFlame();
+                        startSmoke();
+
+                        if (Notification.permission === 'granted') {
+                            new Notification('FocusCandle', { body: 'Свеча догорела. Время вышло!' });
+                        }
+                    }
+                }, 1000);
+            }
+        }
+
+        function resetTimer() {
+            clearInterval(timerInterval);
+            stopSparks();
+            isRunning = false;
+            remainingSeconds = totalSeconds;
+            startBtn.textContent = '▶ Зажечь';
+            statusEl.textContent = 'Готов к работе';
+            showFlame();
+            startSparks();
+            updateDisplay();
+            updateWax();
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                e.preventDefault();
+                toggleTimer();
+            } else if (e.code === 'KeyR') {
+                resetTimer();
+            }
+        });
+
+        if ('Notification' in window && Notification.permission === 'default') {
+            setTimeout(() => Notification.requestPermission(), 1500);
+        }
+
+        updateDisplay();
+        updateWax();
+        showFlame();
+        startSparks();
+    </script>
+</body>
+</html>
